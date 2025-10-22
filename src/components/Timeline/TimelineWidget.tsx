@@ -139,6 +139,8 @@ export function TimelineWidget({
   }, [currentEvent?.id]);
 
   useEffect(() => {
+    initialVisibleIdsRef.current = new Set();
+    setInitialRenderComplete(false);
     setAnimationKey((prev) => prev + 1);
     setIsExpanded(false);
     setShouldAnimateColors(true);

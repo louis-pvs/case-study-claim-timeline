@@ -179,7 +179,7 @@ export function TimelineItem({
 
   const titleId = `timeline-title-${event.id}`;
   const descriptionId = `timeline-desc-${event.id}`;
-  const initialYOffset = isNewlyUnfolded ? -10 : 10;
+  const initialYOffset = isNewlyUnfolded ? -10 : isNewItem ? 10 : 0;
 
   return (
     <motion.li
