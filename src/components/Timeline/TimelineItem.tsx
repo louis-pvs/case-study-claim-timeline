@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Check, AlertTriangle, Upload, ExternalLink, Info, Banknote, Hourglass, Inbox, Search } from 'lucide-react';
+import { Check, BellRing, Upload, ExternalLink, Info, Banknote, Hourglass, Inbox, Search } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { formatTimestamp, getTimelinePhase } from '../../domain/timeline/utils';
@@ -19,6 +19,7 @@ interface TimelineItemProps {
   currentStepIndex: number;
   currentStepColor: string;
   shouldAnimateColors: boolean;
+  isReapplyingStatusColor: boolean;
   totalSteps: number;
   logTelemetry: (event: string, data?: Record<string, unknown>) => void;
   handleKeyDown: (
@@ -69,7 +70,7 @@ function getStatusIcon(event: TimelineEvent, borderColor: string) {
   }
 
   if (event.severity === 'warning' || event.severity === 'error') {
-    return <AlertTriangle {...iconProps} style={{ color: iconColor }} />;
+    return <BellRing {...iconProps} style={{ color: iconColor }} />;
   }
 
   switch (status) {
@@ -114,6 +115,7 @@ export function TimelineItem({
   currentStepIndex,
   currentStepColor,
   shouldAnimateColors,
+  isReapplyingStatusColor,
   totalSteps,
   logTelemetry,
   handleKeyDown,
@@ -152,6 +154,16 @@ export function TimelineItem({
   const nextStepIndex = absoluteIndex + 1;
   const isNextStepPastOrCurrent = nextStepIndex <= currentStepIndex;
   const lineColor = isNextStepPastOrCurrent ? currentStepColor : 'var(--muted)';
+
+  const baseColorTransitionDuration = 0.4;
+  const baseColorTransitionDelayPerIndex = 0.12;
+  const colorTransitionDelay =
+    shouldAnimateColors && !isReapplyingStatusColor ? index * baseColorTransitionDelayPerIndex : 0;
+  const colorTransitionDuration = shouldAnimateColors
+    ? isReapplyingStatusColor
+      ? baseColorTransitionDuration + index * baseColorTransitionDelayPerIndex
+      : baseColorTransitionDuration
+    : 0;
 
   const isLongDescription = enhancedDescription.length > 100;
   const descriptionExpanded = isDescriptionExpanded(event.id);
@@ -212,8 +224,8 @@ export function TimelineItem({
           }}
           transition={{
             backgroundColor: {
-              duration: shouldAnimateColors ? 0.4 : 0,
-              delay: shouldAnimateColors ? index * 0.12 : 0,
+              duration: colorTransitionDuration,
+              delay: colorTransitionDelay,
               ease: 'easeInOut',
             },
             opacity: {
@@ -250,13 +262,13 @@ export function TimelineItem({
             }}
             transition={{
               backgroundColor: {
-                duration: shouldAnimateColors ? 0.4 : 0,
-                delay: shouldAnimateColors ? index * 0.12 : 0,
+                duration: colorTransitionDuration,
+                delay: colorTransitionDelay,
                 ease: 'easeInOut',
               },
               borderColor: {
-                duration: shouldAnimateColors ? 0.4 : 0,
-                delay: shouldAnimateColors ? index * 0.12 : 0,
+                duration: colorTransitionDuration,
+                delay: colorTransitionDelay,
                 ease: 'easeInOut',
               },
               opacity: {

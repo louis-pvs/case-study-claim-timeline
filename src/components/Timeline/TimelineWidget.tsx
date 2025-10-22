@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TimelineEvent } from '../../domain/timeline/types';
 import { defaultTimelineEvents } from '../../domain/timeline/fixtures';
 import { filterUserFacingEvents, getCurrentStepInfo } from '../../domain/timeline/utils';
@@ -35,14 +35,25 @@ export function TimelineWidget({
   const [animationKey, setAnimationKey] = useState(0);
   const [dynamicVisibleCount, setDynamicVisibleCount] = useState(3);
   const [shouldAnimateColors, setShouldAnimateColors] = useState(true);
+  const [isReapplyingStatusColor, setIsReapplyingStatusColor] = useState(false);
   const [initialRenderComplete, setInitialRenderComplete] = useState(false);
   const timelineRef = useRef<HTMLUListElement>(null);
   const initialVisibleIdsRef = useRef<Set<string>>(new Set());
+  const colorTransitionTimeoutRef = useRef<number | null>(null);
+  const previousCurrentEventIdRef = useRef<string | null>(null);
 
   const filteredEvents = filterVerboseEvents ? filterUserFacingEvents(events) : events;
   const { index: currentStepIndex, event: currentEvent } = getCurrentStepInfo(filteredEvents);
 
   const displaySubtitle = subtitle || (currentEvent ? generateSubtitle(currentEvent) : undefined);
+  const currentStepRequiresAction = Boolean(
+    currentEvent &&
+      (
+        (currentEvent.actions && currentEvent.actions.length > 0) ||
+        currentEvent.severity === 'warning' ||
+        currentEvent.documentType
+      ),
+  );
 
   const pastEvents = filteredEvents.slice(0, currentStepIndex);
   const currentAndFutureEvents = filteredEvents.slice(currentStepIndex);
@@ -65,7 +76,15 @@ export function TimelineWidget({
   } = useTimelineInteractions({ visibleEvents: visibleEventList, onTelemetry });
 
   const allCompleted = filteredEvents.every((event) => event.completed);
-  const currentStepColor = allCompleted ? 'var(--success)' : 'var(--primary)';
+  const isCurrentEventNew = previousCurrentEventIdRef.current !== (currentEvent?.id ?? null);
+  const statusStepColor = allCompleted
+    ? 'var(--success)'
+    : currentStepRequiresAction
+    ? 'var(--warning)'
+    : 'var(--primary)';
+  const shouldHoldPrimaryColor =
+    !shouldAnimateColors || colorTransitionTimeoutRef.current !== null || isCurrentEventNew;
+  const currentStepColor = shouldHoldPrimaryColor ? 'var(--primary)' : statusStepColor;
 
   useEffect(() => {
     if (currentEvent && !loading) {
@@ -76,6 +95,47 @@ export function TimelineWidget({
       return () => window.clearTimeout(timer);
     }
   }, [currentEvent?.id, currentStepIndex, loading]);
+
+  useLayoutEffect(() => {
+    if (loading || !currentEvent) {
+      return;
+    }
+
+    if (colorTransitionTimeoutRef.current !== null) {
+      window.clearTimeout(colorTransitionTimeoutRef.current);
+      colorTransitionTimeoutRef.current = null;
+    }
+
+    setShouldAnimateColors(false);
+    setIsReapplyingStatusColor(false);
+    colorTransitionTimeoutRef.current = window.setTimeout(() => {
+      setShouldAnimateColors(true);
+      setIsReapplyingStatusColor(true);
+      colorTransitionTimeoutRef.current = null;
+    }, 400);
+
+    return () => {
+      if (colorTransitionTimeoutRef.current !== null) {
+        window.clearTimeout(colorTransitionTimeoutRef.current);
+        colorTransitionTimeoutRef.current = null;
+      }
+    };
+  }, [currentEvent?.id, loading]);
+
+  useEffect(() => {
+    if (!isReapplyingStatusColor) {
+      return;
+    }
+    const resetId = window.setTimeout(() => {
+      setIsReapplyingStatusColor(false);
+    }, 0);
+
+    return () => window.clearTimeout(resetId);
+  }, [isReapplyingStatusColor]);
+
+  useEffect(() => {
+    previousCurrentEventIdRef.current = currentEvent?.id ?? null;
+  }, [currentEvent?.id]);
 
   useEffect(() => {
     setAnimationKey((prev) => prev + 1);
@@ -152,7 +212,7 @@ export function TimelineWidget({
       initialVisibleIdsRef.current.add(event.id);
     }
     const isNewlyUnfolded = isExpanded && isPast && index < hiddenPastCount;
-    const itemStaggerDelay = isNewItem ? index * 0.08 : 0;
+    const itemStaggerDelay = isNewItem ? index * 0.12 : 0;
     const itemDuration = isNewItem ? 0.3 : 0;
 
     return {
@@ -172,16 +232,28 @@ export function TimelineWidget({
     setIsExpanded(nextState);
 
     if (nextState) {
+      if (colorTransitionTimeoutRef.current !== null) {
+        window.clearTimeout(colorTransitionTimeoutRef.current);
+        colorTransitionTimeoutRef.current = null;
+      }
+
       setShouldAnimateColors(false);
+      setIsReapplyingStatusColor(false);
       const itemsToUnfold = hiddenPastCount;
       const staggerDelay = 0.08;
       const itemDuration = 0.15;
       const totalDuration = (itemsToUnfold * staggerDelay + itemDuration) * 1000;
 
-      window.setTimeout(() => {
+      colorTransitionTimeoutRef.current = window.setTimeout(() => {
         setShouldAnimateColors(true);
+        setIsReapplyingStatusColor(true);
+        colorTransitionTimeoutRef.current = null;
       }, totalDuration);
     } else {
+      if (colorTransitionTimeoutRef.current !== null) {
+        window.clearTimeout(colorTransitionTimeoutRef.current);
+        colorTransitionTimeoutRef.current = null;
+      }
       setShouldAnimateColors(true);
     }
 
@@ -202,6 +274,7 @@ export function TimelineWidget({
       currentStepIndex={currentStepIndex}
       currentStepColor={currentStepColor}
       shouldAnimateColors={shouldAnimateColors}
+      isReapplyingStatusColor={isReapplyingStatusColor}
       hiddenPastCount={hiddenPastCount}
       hasPastEventsToExpand={hasPastEventsToExpand}
       isExpanded={isExpanded}

@@ -27,6 +27,7 @@ interface TimelineViewProps {
   currentStepIndex: number;
   currentStepColor: string;
   shouldAnimateColors: boolean;
+  isReapplyingStatusColor: boolean;
   hiddenPastCount: number;
   hasPastEventsToExpand: boolean;
   isExpanded: boolean;
@@ -56,6 +57,7 @@ export function TimelineView({
   currentStepIndex,
   currentStepColor,
   shouldAnimateColors,
+  isReapplyingStatusColor,
   hiddenPastCount,
   hasPastEventsToExpand,
   isExpanded,
@@ -111,12 +113,28 @@ export function TimelineView({
             {hasPastEventsToExpand && (
               <motion.li
                 key="timeline-expand"
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: 0 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.2 }}
-                className="relative pb-4"
+                className="relative pb-8"
               >
+                <motion.div
+                  className="absolute w-[2px]"
+                  style={{
+                    left: '15px',
+                    top: '16px',
+                    bottom: '-16px',
+                    originY: 0,
+                  }}
+                  initial={{ backgroundColor: 'var(--muted)', opacity: 0 }}
+                  animate={{ backgroundColor: currentStepColor, opacity: 1 }}
+                  transition={{
+                    backgroundColor: { duration: 0.4, ease: 'easeInOut' },
+                    opacity: { duration: 0.2, ease: 'easeOut' },
+                  }}
+                  aria-hidden="true"
+                />
                 <div className="relative flex items-start gap-4">
                   <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center">
                     <motion.div
@@ -173,6 +191,7 @@ export function TimelineView({
                 currentStepIndex={currentStepIndex}
                 currentStepColor={currentStepColor}
                 shouldAnimateColors={shouldAnimateColors}
+                isReapplyingStatusColor={isReapplyingStatusColor}
                 totalSteps={totalSteps}
                 logTelemetry={logTelemetry}
                 handleKeyDown={handleKeyDown}

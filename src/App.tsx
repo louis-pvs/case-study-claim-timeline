@@ -2,8 +2,8 @@ import { TimelineWidget, TimelineEvent } from './components/TimelineWidget';
 import { Button } from './components/ui/button';
 import { useState } from 'react';
 
-// Timeline Case 1: Standard progress (from the spec)
-const standardTimeline: TimelineEvent[] = [
+// Timeline Case 1: Action Needed
+const actionNeededTimeline: TimelineEvent[] = [
   {
     id: 'evt-20250110-rcv',
     status: 'received',
@@ -62,7 +62,7 @@ const standardTimeline: TimelineEvent[] = [
     timestamp: '2025-01-14T09:15:00Z',
     actor: null,
     severity: 'warning',
-    completed: true,
+    completed: false,
     estimated: false,
     isUserFacing: true,
     claimId: '123',
@@ -452,10 +452,10 @@ const longTimeline: TimelineEvent[] = [
   },
 ];
 
-type TimelineCase = 'standard' | 'completed' | 'long' | 'loading' | 'error' | 'empty';
+type TimelineCase = 'action_needed' | 'completed' | 'long' | 'loading' | 'error' | 'empty';
 
 export default function App() {
-  const [currentCase, setCurrentCase] = useState<TimelineCase>('standard');
+  const [currentCase, setCurrentCase] = useState<TimelineCase>('action_needed');
 
   // Telemetry handler
   const handleTelemetry = (event: string, data?: Record<string, unknown>) => {
@@ -466,9 +466,9 @@ export default function App() {
 
   const getTimelineProps = () => {
     switch (currentCase) {
-      case 'standard':
+      case 'action_needed':
         return {
-          events: standardTimeline,
+          events: actionNeededTimeline,
           title: 'Timeline',
           onTelemetry: handleTelemetry,
         };
@@ -499,7 +499,7 @@ export default function App() {
         };
       default:
         return {
-          events: standardTimeline,
+          events: actionNeededTimeline,
           title: 'Timeline',
           onTelemetry: handleTelemetry,
         };
@@ -514,11 +514,11 @@ export default function App() {
       {/* Case Selector */}
       <div className="flex flex-wrap gap-2 mb-4">
         <Button
-          variant={currentCase === 'standard' ? 'default' : 'outline'}
-          onClick={() => setCurrentCase('standard')}
+          variant={currentCase === 'action_needed' ? 'default' : 'outline'}
+          onClick={() => setCurrentCase('action_needed')}
           style={{ fontFamily: 'var(--font-inter)' }}
         >
-          Standard
+          Action Needed
         </Button>
         <Button
           variant={currentCase === 'completed' ? 'default' : 'outline'}
