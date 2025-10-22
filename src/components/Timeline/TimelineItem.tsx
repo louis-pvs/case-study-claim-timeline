@@ -179,6 +179,7 @@ export function TimelineItem({
 
   const titleId = `timeline-title-${event.id}`;
   const descriptionId = `timeline-desc-${event.id}`;
+  const initialYOffset = isNewlyUnfolded ? -10 : 10;
 
   return (
     <motion.li
@@ -190,7 +191,7 @@ export function TimelineItem({
       aria-describedby={descriptionId}
       aria-current={isCurrent ? 'step' : undefined}
       onKeyDown={(keyboardEvent) => handleKeyDown(keyboardEvent, event.id, index, allActions)}
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: initialYOffset }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: itemDuration,
