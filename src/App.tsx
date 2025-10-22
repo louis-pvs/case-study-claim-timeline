@@ -512,7 +512,7 @@ export default function App() {
       style={{ backgroundColor: 'rgb(245, 245, 245)' }}
     >
       {/* Case Selector */}
-      {/* <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4">
         <Button
           variant={currentCase === 'standard' ? 'default' : 'outline'}
           onClick={() => setCurrentCase('standard')}
@@ -555,7 +555,7 @@ export default function App() {
         >
           Empty
         </Button>
-      </div> */}
+      </div>
 
       {/* Timeline Widget */}
       <TimelineWidget key={currentCase} {...getTimelineProps()} />
