@@ -212,7 +212,7 @@ export function TimelineItem({
           style={{
             left: '15px',
             top: '16px',
-            bottom: '-24px',
+            bottom: '-20px',
             originY: 0,
           }}
           initial={{
