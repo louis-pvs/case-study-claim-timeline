@@ -148,18 +148,34 @@ export function TimelineWidget({
 
   useEffect(() => {
     const calculateVisibleCount = () => {
-      const viewportHeight = window.innerHeight;
-      const estimatedItemHeight = 120;
-      const reservedSpace = 300;
-      const availableSpace = viewportHeight - reservedSpace;
+      const viewport = window.visualViewport;
+      const viewportHeight = viewport ? viewport.height : window.innerHeight;
+      const topOffset = timelineRef.current
+        ? Math.max(timelineRef.current.getBoundingClientRect().top, 0)
+        : 0;
+      const effectiveViewportHeight = viewportHeight;
+      const bottomPadding = 112;
+      const availableSpace = Math.max(
+        0,
+        effectiveViewportHeight - topOffset - bottomPadding,
+      );
+      const estimatedItemHeight = 112;
       const maxItems = Math.floor(availableSpace / estimatedItemHeight);
-      const calculated = Math.max(1, Math.min(maxItems - 1, 9));
+      const calculated = Math.max(1, Math.min(9, maxItems > 1 ? maxItems - 1 : maxItems));
       setDynamicVisibleCount(calculated);
     };
 
-    calculateVisibleCount();
-    window.addEventListener('resize', calculateVisibleCount);
-    return () => window.removeEventListener('resize', calculateVisibleCount);
+    const handleResize = () => {
+      window.requestAnimationFrame(calculateVisibleCount);
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
   }, []);
 
   useEffect(() => {
