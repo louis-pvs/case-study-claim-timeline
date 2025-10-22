@@ -43,6 +43,7 @@ export function TimelineWidget({
   const previousCurrentEventIdRef = useRef<string | null>(null);
 
   const filteredEvents = filterVerboseEvents ? filterUserFacingEvents(events) : events;
+  const eventsSignature = filteredEvents.map((event) => event.id).join('|');
   const { index: currentStepIndex, event: currentEvent } = getCurrentStepInfo(filteredEvents);
 
   const displaySubtitle = subtitle || (currentEvent ? generateSubtitle(currentEvent) : undefined);
@@ -141,7 +142,7 @@ export function TimelineWidget({
     setAnimationKey((prev) => prev + 1);
     setIsExpanded(false);
     setShouldAnimateColors(true);
-  }, [events.length]);
+  }, [eventsSignature]);
 
   useEffect(() => {
     const calculateVisibleCount = () => {

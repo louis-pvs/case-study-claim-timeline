@@ -179,7 +179,7 @@ export function TimelineView({
 
             {visibleEvents.map((model) => (
               <TimelineItem
-                key={`${model.event.id}-${animationKey}`}
+                key={`${animationKey}-${model.index}-${model.event.id}`}
                 event={model.event}
                 index={model.index}
                 absoluteIndex={model.absoluteIndex}
